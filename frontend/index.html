@@ -26,6 +26,14 @@
             font-weight: bold;
         }
 
+        #clock {
+            font-variant-numeric: tabular-nums;
+        }
+
+        #location {
+            white-space: nowrap;
+        }
+
         #windowTopBar {
             -webkit-app-region: drag;
             /* Enable dragging */
@@ -41,16 +49,51 @@
 </head>
 
 <body style="--wails-draggable:drag">
-    <p id="clock">07:00</p>
-    <p>Jakarta</p>
+    <p id="clock">00:00:00</p>
+    <p id="location"></p>
     <script>
         const clock = document.getElementById("clock");
+        const locationEl = document.getElementById("location");
+        let lastCity = "";
+
+        const getLocalCity = () => {
+            try {
+                const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+                if (!timeZone) return { city: "Local", timeZone: "" };
+                const parts = timeZone.split("/");
+                const city = parts[parts.length - 1].replace(/_/g, " ");
+                return { city: city || timeZone, timeZone };
+            } catch {
+                return { city: "Local", timeZone: "" };
+            }
+        };
+
+        const fitLocationText = (city) => {
+            if (city.length <= 7) {
+                locationEl.style.fontSize = "10rem";
+            } else if (city.length <= 10) {
+                locationEl.style.fontSize = "8rem";
+            } else if (city.length <= 14) {
+                locationEl.style.fontSize = "6rem";
+            } else {
+                locationEl.style.fontSize = "4.5rem";
+            }
+        };
+
         const updateTime = () => {
             const now = new Date();
             const hours = now.getHours().toString().padStart(2, '0');
             const minutes = now.getMinutes().toString().padStart(2, '0');
             const seconds = now.getSeconds().toString().padStart(2, '0');
             clock.textContent = `${hours}:${minutes}:${seconds}`;
+
+            const { city, timeZone } = getLocalCity();
+            if (city !== lastCity) {
+                lastCity = city;
+                locationEl.textContent = city;
+                locationEl.title = timeZone;
+                fitLocationText(city);
+            }
         };
         updateTime();
         setInterval(updateTime, 1000);
